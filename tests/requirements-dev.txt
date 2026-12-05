@@ -1,2 +1,4 @@
 kicad-python>=0.6.0
 shapely>=2.0
+matplotlib>=3.7
+pillow>=10
