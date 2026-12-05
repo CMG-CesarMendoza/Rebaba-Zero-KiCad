@@ -1,0 +1,30 @@
+{
+  "$schema": "https://go.kicad.org/api/schemas/v1",
+  "identifier": "com.cmgelectronics.rebabazero",
+  "name": "Rebaba Zero",
+  "description": "Recorta la punta redonda de las pistas que terminan en un pad para que no se salga del pad, sin importar el ancho de la pista.",
+  "runtime": {
+    "type": "python",
+    "min_version": "3.9"
+  },
+  "actions": [
+    {
+      "identifier": "rebaba-zero",
+      "name": "Rebaba Zero",
+      "description": "Quita la rebaba: acorta la punta de las pistas para que no se salga del pad (selección o toda la placa)",
+      "show-button": true,
+      "scopes": [
+        "pcb"
+      ],
+      "entrypoint": "rebaba_zero.py",
+      "icons-light": [
+        "icon-light-24.png",
+        "icon-light-48.png"
+      ],
+      "icons-dark": [
+        "icon-dark-24.png",
+        "icon-dark-48.png"
+      ]
+    }
+  ]
+}
