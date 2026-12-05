@@ -7,10 +7,14 @@
   "type": "plugin",
   "author": {
     "name": "CMG-Electronics",
-    "contact": {}
+    "contact": {
+      "web": "https://github.com/CMG-CesarMendoza"
+    }
   },
   "license": "MIT",
-  "resources": {},
+  "resources": {
+    "homepage": "https://github.com/CMG-CesarMendoza/Rebaba-Zero-KiCad"
+  },
   "tags": [
     "pcb",
     "tracks",
