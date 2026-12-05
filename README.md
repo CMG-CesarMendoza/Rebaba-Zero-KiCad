@@ -40,7 +40,7 @@ En el marco de la pista, *u* va a lo largo del eje y *v* de lado. En cada línea
 
 ## Instalación
 
-1. Descarga el zip de la [última versión](../../releases/latest), o ármalo con `python tools/build_zip.py` (queda en `dist/`).
+1. Descarga **[RebabaZero-1.0.1.zip](release/RebabaZero-1.0.1.zip)** (botón *Download raw file*), o ármalo tú con `python tools/build_zip.py` (queda en `dist/`).
 2. En KiCad: *Administrador de complementos y contenido* → *Instalar desde archivo…* → elige el zip → aplica los cambios.
 3. En *Preferencias → Plugins* activa **Habilitar API de KiCad**. Debe aparecer el texto *Escuchando en ipc://…*.
 
@@ -61,6 +61,7 @@ plugins/        complemento (lo que se instala)
   rebaba_zero.py  punto de entrada: habla con KiCad por la API IPC
   rebaba_core.py  geometría pura (sin dependencias de KiCad)
 resources/      ícono para el Administrador de complementos
+release/        zip listo para instalar
 assets/         logo, banner e imágenes de este README
 metadata.json   metadatos del paquete
 tests/          pruebas (geometría, 4000 casos aleatorios, placa simulada)
