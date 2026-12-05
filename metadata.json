@@ -1,8 +1,8 @@
 {
   "$schema": "https://go.kicad.org/pcm/schemas/v2",
   "name": "Rebaba Zero",
-  "description": "Un botón: recorta la punta de las pistas para que no se salga del pad, sin importar el ancho.",
-  "description_full": "Rebaba Zero agrega un botón a la barra del editor de PCB. Al presionarlo, cada pista recta que termina dentro de un pad se acorta lo justo para que su remate redondo no asome por el otro lado del pad. El cálculo depende del ancho de cada pista y funciona con pads rectangulares, redondeados, circulares, ovalados, girados o custom, y con pistas a cualquier ángulo.\n\nSi hay pistas seleccionadas, solo trabaja sobre ellas; si hay pads o huellas seleccionados, solo sobre las pistas que llegan a ellos; si no hay nada seleccionado, revisa toda la placa. Todo queda en un solo paso de deshacer y las pistas recortadas quedan seleccionadas.\n\nNo toca pistas bloqueadas, arcos, extremos con vía, pistas de otra red, ni extremos de los que dependa otra pista para conectarse. La conexión con el pad siempre se conserva.\n\nRequiere la API de KiCad activada (Preferencias > Plugins).",
+  "description": "One button: trims the round end of tracks so it never sticks out of the pad, whatever the width.",
+  "description_full": "Rebaba Zero adds a button to the PCB editor toolbar. When pressed, every straight track that ends inside a pad is shortened just enough for its round end cap not to stick out of the far side of the pad. The trim is computed from each track's width and works with rectangular, rounded, circular, oval, rotated or custom pads, and with tracks at any angle.\n\nIf tracks are selected, it only works on them; if pads or footprints are selected, only on the tracks that reach them; if nothing is selected, it checks the whole board. Everything is a single undo step and the trimmed tracks are left selected.\n\nIt does not touch locked tracks, arcs, ends on a via, tracks of another net, or ends another track depends on to stay connected. The connection to the pad is always kept.\n\nRequires the KiCad API to be enabled (Preferences > Plugins).",
   "identifier": "com.cmgelectronics.rebabazero",
   "type": "plugin",
   "author": {

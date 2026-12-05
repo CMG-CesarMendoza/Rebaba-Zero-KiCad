@@ -1,48 +1,48 @@
 """
-Rebaba Zero - nucleo geometrico (sin dependencias de KiCad).
+Rebaba Zero - geometry core (no KiCad dependencies).
 
-Problema: una pista recta termina dentro de un pad, pero su remate redondo
-(radio = ancho/2) asoma por el otro lado del pad.  Esa "rebaba" es cobre
-que no deberia estar ahi.
+Problem: a straight track ends inside a pad, but its round end cap
+(radius = width/2) sticks out of the far side of the pad.  That "rebaba"
+(Spanish for burr) is copper that should not be there.
 
-Solucion: retroceder el extremo de la pista sobre su propio eje lo justo
-para que el remate quede dentro del pad, sin dejar de tocar el pad.
+Solution: pull the track end back along its own axis just enough for the
+cap to stay inside the pad, without losing contact with the pad.
 
-Marco local de la pista:
-    u = distancia a lo largo de la pista, medida desde el extremo que NO
-        se mueve (S) hacia el extremo dentro del pad (E)
-    v = distancia lateral (perpendicular) al eje
+Local track frame:
+    u = distance along the track, measured from the end that does NOT
+        move (S) toward the end inside the pad (E)
+    v = lateral (perpendicular) distance from the axis
 
-Para cada desplazamiento lateral v dentro del ancho de la pista, el remate
-llega hasta  u_E + sqrt(r^2 - v^2).  Si en esa misma linea lateral el pad
-termina en F(v), entonces hace falta:
+For every lateral offset v within the track width, the cap reaches
+u_E + sqrt(r^2 - v^2).  If the pad ends at F(v) on that same lateral line,
+we need:
 
-        u_E <= F(v) - sqrt(r^2 - v^2)      para todo v
+        u_E <= F(v) - sqrt(r^2 - v^2)      for every v
 
-El nuevo extremo es el minimo de esa cota, tomado solo sobre las lineas
-laterales que llegan mas alla del centro del pad (F(v) >= u_centro).  Las
-demas pasan por un costado del pad: si la pista es mas ancha que el pad, o
-va montada sobre uno de sus bordes, ese cobre es del cuerpo de la pista y no
-del remate, y recortarlo destrozaria la conexion.  Como el centro del pad no
-cambia al mover el extremo, aplicar el recorte dos veces no cambia nada.
+The new end is the minimum of that bound, taken only over the lateral lines
+that reach past the pad center (F(v) >= u_center).  The other lines pass
+beside the pad: if the track is wider than the pad, or runs along one of its
+edges, that copper belongs to the track body, not to the cap, and trimming
+it would wreck the connection.  Since the pad center does not change when
+the end moves, trimming twice changes nothing.
 
-Conexion: en KiCad 10 una pista se conecta a un pad cuando sus cobres se
-tocan (CN_VISITOR usa colision de formas), y el DRC de "extremo colgante"
-acepta un extremo a menos de ancho/2 del pad.  Por eso, si la pista es tan
-ancha que el remate no cabe ni con el extremo en el borde del pad, el
-extremo puede quedar un poco antes del borde: la punta redonda llega justo
-al lado opuesto y la pista sigue conectada.
+Connection: in KiCad 10 a track connects to a pad when their copper touches
+(CN_VISITOR uses shape collision), and the "dangling track" DRC accepts an
+end closer than width/2 to the pad.  So if the track is so wide that the cap
+does not fit even with the end on the pad edge, the end may sit slightly
+before the edge: the round tip reaches exactly the far side and the track
+stays connected.
 
-Limite de seguridad: el remate siempre pisa el pad (sobre el eje) al menos la
-mitad de lo que el pad mide a lo largo de la pista, o medio radio si el pad
-es mas largo.  Asi el "cuello" de cobre entre pista y pad nunca baja de ~87%
-del ancho de la pista.  Solo en geometrias extremas (pista muchas veces mas
-ancha que un pad girado) ese limite gana y queda una rebaba minima; el
-resultado lo marca como `limited`.
+Safety limit: along the axis, the cap always overlaps the pad by at least
+half of the pad length along the track, or half the radius if the pad is
+longer.  This keeps the copper "neck" between track and pad at ~87% of the
+track width or more.  Only in extreme geometries (a track many times wider
+than a rotated pad) does this limit win, leaving a minimal burr; the result
+is flagged as `limited`.
 
-Funciona con cualquier forma de pad que llegue como poligono (rect,
-roundrect, circulo, ovalo, chaflan, trapecio, custom) y cualquier angulo.
-Todas las unidades son nanometros (las de KiCad).
+Works with any pad shape that arrives as a polygon (rect, roundrect, circle,
+oval, chamfered, trapezoid, custom) and any angle.
+All units are nanometers (KiCad's).
 """
 
 from __future__ import annotations
@@ -54,20 +54,20 @@ Point = Tuple[float, float]
 
 
 class TrimResult(NamedTuple):
-    point: Point      # nuevo extremo
-    limited: bool     # True si el limite de conexion impidio quitar toda la rebaba
+    point: Point      # new end point
+    limited: bool     # True if the connection limit prevented removing the whole burr
 
-# Traslape minimo absoluto de cobre entre el remate y el pad (sobre el eje).
+# Absolute minimum copper overlap between cap and pad (along the axis).
 MIN_OVERLAP_NM = 10_000
 
-# Largo minimo que se le deja a una pista.
+# Minimum length a track is left with.
 MIN_LENGTH_NM = 1_000
 
-# Por debajo de esto se considera que no hay nada que recortar (0.1 um).
-# Evita micro-movimientos por el redondeo a la rejilla de 1 nm de KiCad.
+# Below this there is nothing to trim (0.1 um).
+# Avoids micro-moves caused by rounding to KiCad's 1 nm grid.
 NO_CHANGE_TOL_NM = 100.0
 
-# Muestras laterales extra (ademas de vertices y puntos criticos exactos).
+# Extra lateral samples (besides vertices and exact critical points).
 LATERAL_SAMPLES = 96
 
 
@@ -81,7 +81,7 @@ def _dot(a: Point, b: Point) -> float:
 
 
 def to_local(poly: Sequence[Point], origin: Point, d: Point) -> List[Point]:
-    """Pasa un poligono a coordenadas (u, v) de la pista."""
+    """Convert a polygon to the track's (u, v) coordinates."""
     n = (-d[1], d[0])
     out = []
     for p in poly:
@@ -91,7 +91,7 @@ def to_local(poly: Sequence[Point], origin: Point, d: Point) -> List[Point]:
 
 
 def line_intervals(local_poly: Sequence[Point], v: float) -> List[Tuple[float, float]]:
-    """Tramos [u_in, u_out] donde la linea lateral v queda dentro del poligono."""
+    """Spans [u_in, u_out] where lateral line v lies inside the polygon."""
     xs = []
     m = len(local_poly)
     for i in range(m):
@@ -99,7 +99,7 @@ def line_intervals(local_poly: Sequence[Point], v: float) -> List[Tuple[float, f
         u1, v1 = local_poly[(i + 1) % m]
         if v0 == v1:
             continue
-        # Regla semiabierta para no contar dos veces un vertice.
+        # Half-open rule so a vertex is not counted twice.
         if (v0 <= v < v1) or (v1 <= v < v0):
             t = (v - v0) / (v1 - v0)
             xs.append(u0 + t * (u1 - u0))
@@ -108,7 +108,7 @@ def line_intervals(local_poly: Sequence[Point], v: float) -> List[Tuple[float, f
 
 
 def _pick_interval(intervals, u_ref: float, tol: float = 1.0):
-    """El tramo que contiene u_ref; si ninguno, el mas cercano."""
+    """The span containing u_ref; if none does, the closest one."""
     best = None
     best_dist = math.inf
     for a, b in intervals:
@@ -131,8 +131,8 @@ def _merge(intervals):
 
 
 def point_in_polygon(poly: Sequence[Point], p: Point, tol: float = 1.0) -> bool:
-    """Punto dentro del poligono (o sobre el borde, con tolerancia)."""
-    # Linea horizontal por p en coordenadas globales == marco con d = (1, 0).
+    """Point inside the polygon (or on its edge, within tolerance)."""
+    # Horizontal line through p in global coordinates == frame with d = (1, 0).
     local = to_local(poly, p, (1.0, 0.0))
     for a, b in line_intervals(local, 0.0):
         if a - tol <= 0.0 <= b + tol:
@@ -156,7 +156,7 @@ def polygon_centroid(poly: Sequence[Point]) -> Point:
 
 
 def _critical_vs(local_poly: Sequence[Point], r: float, u_center: float) -> List[float]:
-    """Valores de v donde el minimo de F(v) - sqrt(r^2 - v^2) puede ocurrir."""
+    """Values of v where the minimum of F(v) - sqrt(r^2 - v^2) can occur."""
     vs = {0.0, -r, r}
     m = len(local_poly)
     for i in range(m):
@@ -167,14 +167,14 @@ def _critical_vs(local_poly: Sequence[Point], r: float, u_center: float) -> List
                 vs.add(vv)
         if v0 == v1:
             continue
-        # Sobre una arista recta F(v) = a + b*v; el minimo de
-        # a + b*v - sqrt(r^2 - v^2) esta en v = -b*r / sqrt(1 + b^2).
+        # Along a straight edge F(v) = a + b*v; the minimum of
+        # a + b*v - sqrt(r^2 - v^2) is at v = -b*r / sqrt(1 + b^2).
         b = (u1 - u0) / (v1 - v0)
         vs_crit = -b * r / math.sqrt(1.0 + b * b)
         lo, hi = min(v0, v1), max(v0, v1)
         if lo <= vs_crit <= hi:
             vs.add(vs_crit)
-        # Donde la arista cruza u_centro (frontera del filtro de lineas).
+        # Where the edge crosses u_center (boundary of the line filter).
         if (u0 - u_center) * (u1 - u_center) <= 0 and u0 != u1:
             vc = v0 + (u_center - u0) / (u1 - u0) * (v1 - v0)
             if -r <= vc <= r:
@@ -191,14 +191,14 @@ def solve_trim(
     pad_poly: Sequence[Point],
 ) -> Optional[TrimResult]:
     """
-    Calcula el nuevo extremo para `end` (el que esta dentro del pad).
+    Compute the new position for `end` (the end inside the pad).
 
-    start    -- extremo que se queda quieto
-    end      -- extremo dentro del pad
-    width    -- ancho de la pista
-    pad_poly -- contorno del pad (lista de puntos, sin repetir el primero)
+    start    -- end that stays put
+    end      -- end inside the pad
+    width    -- track width
+    pad_poly -- pad outline (list of points, first one not repeated)
 
-    Devuelve TrimResult, o None si no hay rebaba o no aplica.
+    Returns a TrimResult, or None if there is no burr or it does not apply.
     """
     if len(pad_poly) < 3 or width <= 0:
         return None
@@ -213,7 +213,7 @@ def solve_trim(
     local = to_local(pad_poly, start, d)
     u_end = length
 
-    # Tramo del eje que contiene el extremo actual (el extremo debe estar en el pad).
+    # Axis span that contains the current end (the end must be in the pad).
     axis = line_intervals(local, 0.0)
     hit = None
     for a, b in axis:
@@ -224,14 +224,14 @@ def solve_trim(
         return None
     u_entry = hit[0]
 
-    # Si el otro extremo tambien esta dentro de este pad, la pista entera
-    # vive dentro del pad: no se toca.
+    # If the other end is also inside this pad, the whole track lives
+    # inside the pad: leave it alone.
     if u_entry <= 0.0:
         return None
 
-    # Vertices por su v exacta: en una esquina la linea lateral solo toca un
-    # punto y la regla semiabierta no lo ve; se agrega como tramo de largo 0.
-    # Igual con aristas paralelas al eje: la linea corre sobre la arista.
+    # Vertices at their exact v: at a corner the lateral line only touches one
+    # point and the half-open rule misses it; add it as a zero-length span.
+    # Same for edges parallel to the axis: the line runs along the edge.
     vertex_us = {}
     nloc = len(local)
     for k in range(nloc):
@@ -242,11 +242,11 @@ def solve_trim(
             if v2 == vv:
                 vertex_us[vv].append((min(uu, u2), max(uu, u2)))
 
-    # Centro del pad proyectado en el eje (no depende del extremo).
+    # Pad center projected on the axis (does not depend on the end).
     c = polygon_centroid(local)
     u_center = c[0]
 
-    # Cota del remate.
+    # Cap bound.
     u_cap = math.inf
     for v in _critical_vs(local, r, u_center):
         h = math.sqrt(max(0.0, r * r - v * v))
@@ -254,17 +254,17 @@ def solve_trim(
         if v in vertex_us:
             ints = _merge(ints + vertex_us[v])
         if not ints:
-            continue  # la pista es mas ancha que el pad en esta linea
+            continue  # the track is wider than the pad on this line
         a_b = _pick_interval(ints, u_center)
         if a_b is None:
             continue
         if a_b[1] < u_center - 1.0:
-            continue  # linea que sale del pad antes de su centro: costado
+            continue  # line leaves the pad before its center: beside the pad
         u_cap = min(u_cap, a_b[1] - h)
 
     u_new = min(u_end, u_cap)
 
-    # Conexion garantizada (ver limite de seguridad arriba).
+    # Guaranteed connection (see safety limit above).
     axial_len = hit[1] - u_entry
     overlap = max(MIN_OVERLAP_NM, 0.5 * min(axial_len, r))
     u_floor = max(u_entry - r + overlap, MIN_LENGTH_NM)
@@ -282,7 +282,7 @@ def solve_trim(
 
 
 def arc_points(start: Point, mid: Point, end: Point, max_seg_nm: float = 5_000) -> List[Point]:
-    """Discretiza un arco (inicio, medio, fin) en puntos; incluye inicio, excluye fin."""
+    """Discretize an arc (start, mid, end) into points; includes start, excludes end."""
     ax, ay = start
     bx, by = mid
     cx, cy = end
@@ -306,7 +306,7 @@ def arc_points(start: Point, mid: Point, end: Point, max_seg_nm: float = 5_000) 
         return a
 
     sweep = norm(a1 - a0)
-    if norm(am - a0) > sweep:  # el medio no esta en el barrido CCW: va CW
+    if norm(am - a0) > sweep:  # mid is not in the CCW sweep: it goes CW
         sweep -= 2 * math.pi
     steps = max(2, int(abs(sweep) * rad / max_seg_nm) + 1)
     return [(ux + rad * math.cos(a0 + sweep * k / steps),
@@ -314,7 +314,7 @@ def arc_points(start: Point, mid: Point, end: Point, max_seg_nm: float = 5_000) 
 
 
 def dist_point_polygon(poly: Sequence[Point], p: Point) -> float:
-    """0 si p esta dentro; si no, distancia al contorno."""
+    """0 if p is inside; otherwise the distance to the outline."""
     if point_in_polygon(poly, p, tol=0.0):
         return 0.0
     m = len(poly)

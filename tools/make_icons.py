@@ -1,9 +1,9 @@
-"""Genera los iconos de Rebaba Zero (boton 24/48 px claro/oscuro + icono PCM 64 px)."""
+"""Generates the Rebaba Zero icons (24/48 px light/dark button + 64 px PCM icon)."""
 import sys
 from PIL import Image, ImageDraw
 
 OUT = sys.argv[1]
-S = 16  # sobremuestreo
+S = 16  # supersampling
 
 
 def draw(size, dark, with_bg=False):
@@ -23,19 +23,19 @@ def draw(size, dark, with_bg=False):
     else:
         pad_fill, pad_edge, track, ghost = (244, 170, 170, 255), (198, 40, 40, 255), (198, 40, 40, 255), (140, 140, 140, 255)
 
-    # pad vertical (x 6..13, y 3..21)
+    # vertical pad (x 6..13, y 3..21)
     px0, px1, py0, py1 = 6.5, 13.5, 3, 21
     d.rounded_rectangle([R(px0), R(py0), R(px1), R(py1)], radius=R(1.2), fill=pad_fill,
                         outline=pad_edge, width=max(1, R(1.0)))
 
-    # rebaba eliminada: semicirculo punteado a la izquierda del pad
+    # removed burr: dashed half-circle left of the pad
     cy, rr = 12, 3.6
     ghost_cx = px0 + 0.2
     for a0 in range(95, 265, 34):
         d.arc([R(ghost_cx - rr), R(cy - rr), R(ghost_cx + rr), R(cy + rr)],
               start=a0, end=a0 + 18, fill=ghost, width=max(1, R(1.1)))
 
-    # pista que entra por la derecha; su punta redonda termina justo en el borde izquierdo del pad
+    # track entering from the right; its round tip ends exactly on the left pad edge
     cx = px0 + rr
     d.rectangle([R(cx), R(cy - rr), R(24), R(cy + rr)], fill=track)
     d.ellipse([R(cx - rr), R(cy - rr), R(cx + rr), R(cy + rr)], fill=track)

@@ -1,7 +1,7 @@
-"""Arma el paquete instalable para el Administrador de complementos de KiCad.
+"""Builds the installable package for KiCad's Plugin and Content Manager.
 
-Uso:  python tools/build_zip.py
-Deja  dist/RebabaZero-<version>.zip
+Usage:   python tools/build_zip.py
+Output:  dist/RebabaZero-<version>.zip
 """
 import json
 import os

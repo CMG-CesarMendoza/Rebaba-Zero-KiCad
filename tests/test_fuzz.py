@@ -1,3 +1,4 @@
+"""4000 random pads, angles and widths: no burr left, always connected, idempotent."""
 import math
 import random
 import sys
@@ -15,7 +16,7 @@ from helpers import MM, rect, roundrect, circle, oval, capsule, cap_overflow  # 
 
 random.seed(13022005)
 N = 4000
-stats = {"recortadas": 0, "sin_rebaba": 0, "limitadas": 0, "extremo_fuera_del_pad": 0}
+stats = {"trimmed": 0, "no_burr": 0, "limited": 0, "end_outside_pad": 0}
 limited_ratios = []
 worst_after = 0.0
 
@@ -34,7 +35,7 @@ for i in range(N):
         pad = oval(0, 0, w, h, ang)
     padp = Polygon(pad)
 
-    # extremo dentro del pad, el otro lejos
+    # one end inside the pad, the other far away
     minx, miny, maxx, maxy = padp.bounds
     while True:
         e = (random.uniform(minx, maxx), random.uniform(miny, maxy))
@@ -49,33 +50,33 @@ for i in range(N):
     res = rc.solve_trim(s, e, width, pad)
 
     if res is None:
-        # Solo se permite no hacer nada si no habia rebaba relevante.
-        assert before <= rc.NO_CHANGE_TOL_NM + 50, f"caso {i}: habia {before:.0f} nm y no recorto"
-        stats["sin_rebaba"] += 1
+        # Doing nothing is only allowed if there was no meaningful burr.
+        assert before <= rc.NO_CHANGE_TOL_NM + 50, f"case {i}: had {before:.0f} nm and did not trim"
+        stats["no_burr"] += 1
         continue
 
     new = res.point
-    stats["recortadas"] += 1
+    stats["trimmed"] += 1
     after = cap_overflow(s, new, width, pad)
-    assert after < before + 1, f"caso {i}: empeoro"
+    assert after < before + 1, f"case {i}: got worse"
     if res.limited:
-        stats["limitadas"] += 1
+        stats["limited"] += 1
         limited_ratios.append(width / min(w, h))
     else:
         worst_after = max(worst_after, after)
-        # tolerancia: los pads curvos llegan como poligonos
-        assert after <= 50, f"caso {i} ({kind}): quedo rebaba {after:.0f} nm"
+        # tolerance: curved pads arrive as polygons
+        assert after <= 50, f"case {i} ({kind}): burr left {after:.0f} nm"
     d = rc.dist_point_polygon(pad, new)
     if d > 0:
-        stats["extremo_fuera_del_pad"] += 1
-    assert d <= width / 2 - rc.MIN_OVERLAP_NM + 2, f"caso {i}: extremo muy lejos ({d:.0f} nm)"
-    assert capsule(s, new, width).intersection(padp).area > 0, f"caso {i}: sin traslape"
+        stats["end_outside_pad"] += 1
+    assert d <= width / 2 - rc.MIN_OVERLAP_NM + 2, f"case {i}: end too far ({d:.0f} nm)"
+    assert capsule(s, new, width).intersection(padp).area > 0, f"case {i}: no overlap"
     assert math.hypot(new[0] - s[0], new[1] - s[1]) < math.hypot(e[0] - s[0], e[1] - s[1])
     again = rc.solve_trim(s, (round(new[0]), round(new[1])), width, pad)
-    assert again is None, f"caso {i}: no es idempotente"
+    assert again is None, f"case {i}: not idempotent"
 
-print(f"{N} casos aleatorios OK -> {stats}")
-print(f"peor rebaba restante (no limitadas): {worst_after:.2f} nm")
+print(f"{N} random cases OK -> {stats}")
+print(f"worst burr left (non-limited): {worst_after:.2f} nm")
 if limited_ratios:
-    print(f"limitadas: ancho de pista / lado menor del pad = min {min(limited_ratios):.1f}x, "
-          f"mediana {sorted(limited_ratios)[len(limited_ratios)//2]:.1f}x")
+    print(f"limited: track width / pad short side = min {min(limited_ratios):.1f}x, "
+          f"median {sorted(limited_ratios)[len(limited_ratios)//2]:.1f}x")

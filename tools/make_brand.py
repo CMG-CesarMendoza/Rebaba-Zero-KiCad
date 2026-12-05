@@ -1,7 +1,7 @@
-"""Genera el logo y el banner de Rebaba Zero.
+"""Generates the Rebaba Zero logo and banner.
 
-Uso:  python tools/make_brand.py
-Deja  assets/logo.svg, assets/logo.png (512 px), assets/banner.png (1280x400)
+Usage:   python tools/make_brand.py
+Output:  assets/logo.svg, assets/logo.png (512 px), assets/banner.png (1280x400)
 """
 import os
 import shutil
@@ -22,12 +22,12 @@ GHOST = (125, 139, 166)
 WHITE = (240, 244, 250)
 MUTED = (150, 162, 184)
 
-# Geometria del simbolo en una caja de 512 (mismas cuentas para SVG y PNG)
+# Symbol geometry in a 512 box (same numbers for SVG and PNG)
 PAD_X0, PAD_X1, PAD_Y0, PAD_Y1, PAD_R = 168, 268, 120, 392, 18
-R = 52                          # radio de la pista
+R = 52                          # track radius
 CY = 256
-CAP_CX = PAD_X0 + R             # la punta toca justo el borde izquierdo del pad
-GHOST_CX = PAD_X0 + 4           # donde estaba la punta antes (asomaba)
+CAP_CX = PAD_X0 + R             # the tip touches exactly the left pad edge
+GHOST_CX = PAD_X0 + 4           # where the tip was before (sticking out)
 
 
 def font(name, size):
@@ -50,7 +50,7 @@ def gradient(w, h, top, bot):
 
 
 def draw_mark(size, rounded=True, top=BG_TOP, bot=BG_BOT, border=None):
-    """Simbolo cuadrado (con sobremuestreo para bordes suaves)."""
+    """Square symbol (supersampled for smooth edges)."""
     S = 4
     W = size * S
     k = W / 512.0
@@ -60,18 +60,18 @@ def draw_mark(size, rounded=True, top=BG_TOP, bot=BG_BOT, border=None):
 
     bg = gradient(W, W, top, bot).convert("RGBA")
     d = ImageDraw.Draw(bg)
-    # rejilla de puntos tipo PCB
+    # PCB-style dot grid
     for gx in range(32, 512, 32):
         for gy in range(32, 512, 32):
             d.ellipse([s(gx) - s(1.6), s(gy) - s(1.6), s(gx) + s(1.6), s(gy) + s(1.6)], fill=GRID)
     # pad
     d.rounded_rectangle([s(PAD_X0), s(PAD_Y0), s(PAD_X1), s(PAD_Y1)], radius=s(PAD_R),
                         fill=PAD, outline=PAD_EDGE, width=s(7))
-    # rebaba eliminada: arco punteado a la izquierda del pad
+    # removed burr: dashed arc left of the pad
     for a0 in range(96, 264, 21):
         d.arc([s(GHOST_CX - R), s(CY - R), s(GHOST_CX + R), s(CY + R)], start=a0, end=a0 + 11,
               fill=GHOST, width=s(7))
-    # pista con punta redonda que termina exacto en el borde del pad
+    # track with a round tip ending exactly on the pad edge
     d.rectangle([s(CAP_CX), s(CY - R), W, s(CY + R)], fill=TRACK)
     d.ellipse([s(CAP_CX - R), s(CY - R), s(CAP_CX + R), s(CY + R)], fill=TRACK)
 
@@ -129,11 +129,11 @@ def banner():
     d.text((x, 92 * S), "Rebaba", font=title, fill=WHITE)
     w_reb = d.textlength("Rebaba ", font=title)
     d.text((x + w_reb, 92 * S), "Zero", font=title, fill=TRACK)
-    d.text((x + 4 * S, 212 * S), "Un botón para KiCad 10: la punta de cada pista", font=sub, fill=MUTED)
-    d.text((x + 4 * S, 250 * S), "queda dentro del pad, sin importar el ancho.", font=sub, fill=MUTED)
-    # etiquetas
+    d.text((x + 4 * S, 212 * S), "One button for KiCad 10: every track tip stays", font=sub, fill=MUTED)
+    d.text((x + 4 * S, 250 * S), "inside the pad, whatever the track width.", font=sub, fill=MUTED)
+    # tags
     tx = x + 4 * S
-    for label in ("KiCad 10", "API IPC", "Python", "MIT"):
+    for label in ("KiCad 10", "IPC API", "Python", "MIT"):
         tw = d.textlength(label, font=tag)
         d.rounded_rectangle([tx, 306 * S, tx + tw + 28 * S, 342 * S], radius=18 * S,
                             outline=(70, 88, 120), width=2 * S)
