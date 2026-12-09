@@ -233,6 +233,18 @@ assert [t.id.value for t in mod] == [s2.id.value], "should only touch the select
 b2.selection = [p1]
 mod = rz.run(b2, log=logs.append)
 assert [t.id.value for t in mod] == [s1.id.value], "should only touch the track of the selected pad"
+arc = ArcTrack()
+arc.proto.id.value = kiid()
+arc.start = Vector2.from_xy(int(20 * MM), 0)
+arc.mid = Vector2.from_xy(int(21 * MM), int(1 * MM))
+arc.end = Vector2.from_xy(int(22 * MM), 0)
+arc.width = int(0.25 * MM)
+arc.layer = F
+arc.proto.net.name = "N"
+b2.tracks = [s1, s2, arc]
+b2.selection = [arc]
+mod = rz.run(b2, log=logs.append)
+assert mod == [], "a selection made only of arcs must not fall back to the whole board"
 print("OK  scope by track and pad selection")
 
 # ------------------------------------------------------------------ idempotence

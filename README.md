@@ -40,7 +40,7 @@ In the track's frame, *u* runs along the axis and *v* sideways. On every lateral
 
 ## Installation
 
-1. Download **[RebabaZero-1.0.1.zip](release/RebabaZero-1.0.1.zip)** (*Download raw file* button), or build it yourself with `python tools/build_zip.py` (it ends up in `dist/`).
+1. Download **[RebabaZero-1.0.2.zip](release/RebabaZero-1.0.2.zip)** (*Download raw file* button), or build it yourself with `python tools/build_zip.py` (it ends up in `dist/`).
 2. In KiCad: *Plugin and Content Manager* → *Install from File…* → pick the zip → apply the changes.
 3. In *Preferences → Plugins*, enable **Enable KiCad API**. You should see *Listening at ipc://…*.
 

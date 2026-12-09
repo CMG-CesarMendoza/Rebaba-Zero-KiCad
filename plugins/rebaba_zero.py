@@ -199,6 +199,9 @@ def run(board, log=print):
         selection = []
     dbg("selection: " + ", ".join(type(i).__name__ for i in selection[:20]) + (f" (+{len(selection)-20})" if len(selection) > 20 else ""))
     sel_tracks = {i.id.value for i in selection if isinstance(i, Track)}
+    # Arcs are never trimmed, but a selection made only of arcs is still a
+    # track selection: it must not fall back to the whole board.
+    sel_arcs = sum(1 for i in selection if isinstance(i, ArcTrack))
     sel_pads = {i.id.value for i in selection if isinstance(i, Pad)}
     for item in selection:
         if isinstance(item, FootprintInstance):
@@ -207,13 +210,13 @@ def run(board, log=print):
             except Exception:
                 pass
 
-    if sel_tracks:
+    if sel_tracks or sel_arcs:
         candidates = [t for t in straight if t.id.value in sel_tracks]
         scope = f"{len(candidates)} selected tracks"
     else:
         candidates = list(straight)
         scope = "whole board" if not sel_pads else f"tracks of {len(sel_pads)} selected pads"
-    if sel_pads and not sel_tracks:
+    if sel_pads and not (sel_tracks or sel_arcs):
         pads_in_scope = [p for p in pads if p.id.value in sel_pads]
     else:
         pads_in_scope = pads
